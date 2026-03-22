@@ -1300,6 +1300,13 @@ def main() -> None:
             placeholder="Describe spec in natural language. E.g. kind_rules: '^report_' -> plan",
             key=f"ai_edit_spec_text_{ai_config_type}_{ai_config_name}",
         )
+        ai_model = st.selectbox(
+            "Model",
+            options=["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-4"],
+            index=0,
+            key="ai_edit_model",
+            help="OpenAI model for AI edit. Default: gpt-4o.",
+        )
         if st.button("Run AI Edit", key="ai_edit_run"):
             if not ai_spec_text.strip():
                 st.error("Enter spec_text.")
@@ -1311,14 +1318,17 @@ def main() -> None:
                     saved_inputs["plan_name"] = plan_name
                 with st.spinner("Editing..."):
                     try:
+                        req_body: dict = {
+                            "config_type": ai_config_type,
+                            "config_name": ai_config_name,
+                            "spec_text": ai_spec_text.strip(),
+                            "inputs": saved_inputs,
+                        }
+                        if ai_model:
+                            req_body["model"] = ai_model
                         r = requests.post(
                             api(base, "/configs/ai-edit"),
-                            json={
-                                "config_type": ai_config_type,
-                                "config_name": ai_config_name,
-                                "spec_text": ai_spec_text.strip(),
-                                "inputs": saved_inputs,
-                            },
+                            json=req_body,
                             timeout=120,
                         )
                         r.raise_for_status()

@@ -313,6 +313,8 @@ def ai_edit_config(body: ConfigAiEditRequest) -> RunResponse:
             session.put_input("config_type", body.config_type)
             session.put_input("config_name", body.config_name)
             session.put_input("context", inputs)
+            if body.model is not None:
+                session.put_input("model", body.model)
 
             step_inputs: dict = {
                 "spec_text": "@spec_text",
@@ -320,6 +322,8 @@ def ai_edit_config(body: ConfigAiEditRequest) -> RunResponse:
                 "config_name": "@config_name",
                 "context": "@context",
             }
+            if body.model is not None:
+                step_inputs["model"] = "@model"
 
             plan_config = {
                 "steps": [

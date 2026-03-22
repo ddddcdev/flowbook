@@ -139,6 +139,8 @@ class ConfigAiEditRequest(BaseModel):
     """Full spec text. AI interprets and generates spec. Stored as-is."""
     inputs: dict[str, Any] = {}
     """Optional plan/run context (JSON). Passed to AI. Plan-specific."""
+    model: str | None = None
+    """OpenAI model (e.g. gpt-4o, gpt-4o-mini). Overrides FLOWBOOK_AI_EDIT_MODEL env."""
 
 
 # ---- /runs ----
