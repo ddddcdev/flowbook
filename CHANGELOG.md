@@ -18,6 +18,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ( none )
 
+## [0.1.0a10] - 2026-03-23
+
+### Added
+
+- **Streamlit Configs tab**: AI Edit section (expander) with spec_text new/current tabs, model selector, Run AI Edit button. Spec (JSON) refreshes after apply. Planner context from AI Edit tab dry run used when available.
+- **AI Edit model**: Configurable OpenAI model via UI/API (default gpt-4o). Options: gpt-4o, gpt-4o-mini, gpt-4-turbo, gpt-4.
+- **Package metadata**: `[project.urls]` (Homepage, Repository, Documentation, Bug Tracker), keywords (ai, ai-friendly, llm), package.json author/license aligned.
+
+### Changed
+
+- **AI Edit tab caption**: Notes that Configs tab also supports AI Edit with planner context.
+
 ## [0.1.0a9] - 2026-03-08
 
 ### Added
@@ -103,6 +115,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Renamed `PlanTemplate` → `Plan` (config kind `plan`). Config dir `templates/` → `plans/`.
 - Renamed InputProfile `source` → `demo_excel_inspect`.
 
+[0.1.0a10]: https://github.com/ddddcdev/flowbook/releases/tag/v0.1.0a10
 [0.1.0a9]: https://github.com/ddddcdev/flowbook/releases/tag/v0.1.0a9
 [0.1.0a8]: https://github.com/ddddcdev/flowbook/releases/tag/v0.1.0a8
 [0.1.0a7]: https://github.com/ddddcdev/flowbook/releases/tag/v0.1.0a7
