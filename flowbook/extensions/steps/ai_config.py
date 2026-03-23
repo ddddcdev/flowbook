@@ -34,6 +34,8 @@ class AiConfigOp(BaseOp):
         config_name: str
         context: dict[str, Any] | None = None
         """Optional plan/run context (e.g. entity_key, target_month). Plan-specific."""
+        model: str | None = None
+        """OpenAI model (e.g. gpt-4o, gpt-4o-mini). Overrides FLOWBOOK_AI_EDIT_MODEL env."""
 
     class Outputs(BaseOutputs):
         config_id: str
@@ -51,6 +53,12 @@ class AiConfigOp(BaseOp):
             ) from e
 
         inp = self.Inputs.model_validate(inputs)
+
+        model = (
+            inp.model
+            or os.environ.get("FLOWBOOK_AI_EDIT_MODEL")
+            or "gpt-4o"
+        )
 
         api_key = os.environ.get("OPENAI_API_KEY")
         if not api_key:
@@ -80,6 +88,7 @@ class AiConfigOp(BaseOp):
                 "config_name": inp.config_name,
                 "spec_text_len": len(inp.spec_text),
                 "context_keys": list(inp.context.keys()) if inp.context else [],
+                "model": model,
             },
         )
         logger.debug(
@@ -159,7 +168,7 @@ class AiConfigOp(BaseOp):
 
         client = OpenAI(api_key=api_key)
         resp = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model=model,
             messages=[
                 {"role": "system", "content": system},
                 {"role": "user", "content": user_content},

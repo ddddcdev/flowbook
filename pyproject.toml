@@ -1,11 +1,21 @@
 [project]
 name = "flowbook"
-version = "0.1.0a9"
+version = "0.1.0a10"
 description = "Config-driven data flow framework with pluggable ops and extensions (Excel, Postgres, FastAPI)."
 authors = [{ name = "d4c.dev", email = "info@d4c.dev" }]
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
+keywords = [
+    "data-flow",
+    "etl",
+    "excel",
+    "config-driven",
+    "pipeline",
+    "ai",
+    "ai-friendly",
+    "llm",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
@@ -15,6 +25,12 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = ["pydantic>=2.0.0,<3.0.0"]
+
+[project.urls]
+Homepage = "https://github.com/ddddcdev/flowbook"
+Repository = "https://github.com/ddddcdev/flowbook"
+Documentation = "https://github.com/ddddcdev/flowbook#readme"
+"Bug Tracker" = "https://github.com/ddddcdev/flowbook/issues"
 
 [project.optional-dependencies]
 excel = ["pandas>=3.0.0,<4.0.0", "openpyxl>=3.1.5,<4.0.0", "xlrd>=2.0.1"]

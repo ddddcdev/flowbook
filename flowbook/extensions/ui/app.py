@@ -1157,8 +1157,91 @@ def main() -> None:
                 try:
                     r = requests.get(api(base, f"/configs/{ct}/{cn}"), timeout=10)
                     r.raise_for_status()
+                    doc = r.json()
+                    current_spec = doc.get("spec", {})
+                    current_spec_text = doc.get("spec_text") or ""
+
+                    # spec_text: new/current tabs (between configs and spec)
+                    with st.expander("AI Edit (spec_text)", expanded=False):
+                        st.caption(
+                            "spec_text: edit in new, view current. After AI Edit dry run "
+                            "(AI Edit tab), planner context is used here."
+                        )
+                        new_current_tabs = st.tabs(["new", "current"])
+                        with new_current_tabs[0]:
+                            new_spec_key = f"configs_new_spec_text_{ct}_{cn}"
+                            if new_spec_key not in st.session_state:
+                                st.session_state[new_spec_key] = current_spec_text
+                            st.text_area(
+                                "spec_text (editable)",
+                                value=st.session_state[new_spec_key],
+                                height=150,
+                                placeholder="Describe spec in natural language.",
+                                key=new_spec_key,
+                            )
+                        with new_current_tabs[1]:
+                            st.text_area(
+                                "spec_text (current, read-only)",
+                                value=current_spec_text,
+                                height=150,
+                                disabled=True,
+                                key=f"configs_current_spec_text_{ct}_{cn}",
+                            )
+
+                        configs_model = st.selectbox(
+                            "Model",
+                            options=["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-4"],
+                            index=0,
+                            key="configs_ai_edit_model",
+                            help="OpenAI model for AI edit. Default: gpt-4o.",
+                        )
+                        if st.button("Run AI Edit", key=f"configs_ai_apply_{ct}_{cn}"):
+                            spec_to_apply = st.session_state.get(new_spec_key, "").strip()
+                            if not spec_to_apply:
+                                st.error("Enter spec_text in the new tab.")
+                            else:
+                                with st.spinner("Applying..."):
+                                    try:
+                                        saved_inputs = dict(
+                                            st.session_state.get("ai_edit_inputs", {})
+                                        )
+                                        req_body = {
+                                            "config_type": ct,
+                                            "config_name": cn,
+                                            "spec_text": spec_to_apply,
+                                            "inputs": saved_inputs,
+                                        }
+                                        if configs_model:
+                                            req_body["model"] = configs_model
+                                        r_edit = requests.post(
+                                            api(base, "/configs/ai-edit"),
+                                            json=req_body,
+                                            timeout=120,
+                                        )
+                                        r_edit.raise_for_status()
+                                        resp = r_edit.json()
+                                        if resp.get("status") == "succeeded":
+                                            st.success("Applied.")
+                                            try:
+                                                r2 = requests.get(
+                                                    api(base, f"/configs/{ct}/{cn}"),
+                                                    timeout=10,
+                                                )
+                                                r2.raise_for_status()
+                                                doc = r2.json()
+                                                current_spec = doc.get("spec", {})
+                                                current_spec_text = doc.get("spec_text") or ""
+                                            except requests.RequestException:
+                                                pass
+                                        else:
+                                            st.error(
+                                                "; ".join(resp.get("errors", ["Unknown error"]))
+                                            )
+                                    except requests.RequestException as e:
+                                        st.error(str(e))
+
                     st.subheader(f"Spec: {ct} / {cn}")
-                    st.json(r.json().get("spec", {}))
+                    st.json(current_spec)
                 except requests.RequestException as e:
                     st.error(str(e))
         else:
@@ -1173,6 +1256,8 @@ def main() -> None:
         st.subheader("AI Edit")
         st.caption(
             "spec_text = full spec text. User edits and maintains it. "
+            "AI Edit is also available from the Configs tab: there you can edit in the context of "
+            "a planner execution (after dry run), then apply via the same AI. "
             "Requires OPENAI_API_KEY and flowbook[ai]. Step 1: select planner → inputs → dry run. "
             "Step 2: select referenced config → spec_text → Run AI Edit."
         )
@@ -1300,6 +1385,13 @@ def main() -> None:
             placeholder="Describe spec in natural language. E.g. kind_rules: '^report_' -> plan",
             key=f"ai_edit_spec_text_{ai_config_type}_{ai_config_name}",
         )
+        ai_model = st.selectbox(
+            "Model",
+            options=["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-4"],
+            index=0,
+            key="ai_edit_model",
+            help="OpenAI model for AI edit. Default: gpt-4o.",
+        )
         if st.button("Run AI Edit", key="ai_edit_run"):
             if not ai_spec_text.strip():
                 st.error("Enter spec_text.")
@@ -1311,14 +1403,17 @@ def main() -> None:
                     saved_inputs["plan_name"] = plan_name
                 with st.spinner("Editing..."):
                     try:
+                        req_body: dict = {
+                            "config_type": ai_config_type,
+                            "config_name": ai_config_name,
+                            "spec_text": ai_spec_text.strip(),
+                            "inputs": saved_inputs,
+                        }
+                        if ai_model:
+                            req_body["model"] = ai_model
                         r = requests.post(
                             api(base, "/configs/ai-edit"),
-                            json={
-                                "config_type": ai_config_type,
-                                "config_name": ai_config_name,
-                                "spec_text": ai_spec_text.strip(),
-                                "inputs": saved_inputs,
-                            },
+                            json=req_body,
                             timeout=120,
                         )
                         r.raise_for_status()
