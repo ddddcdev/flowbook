@@ -11,7 +11,7 @@ executor: Executes a Plan sequentially (run_id > exec(plan) > step hierarchy).
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import cast
+from typing import Any, cast
 
 from flowbook.core.artifacts.key_utils import build_artifact_key
 from flowbook.core.artifacts.store import JsonValue
@@ -186,14 +186,18 @@ def _upsert_result(
     result_artifacts: list[dict[str, str | None]] | None = None,
     meta: dict | None = None,
     warnings: list[str] | None = None,
+    lineage: list[dict[str, Any]] | None = None,
 ) -> None:
     """Upsert results if store supports it.
     result_artifacts: list of {path, label} for main results. Always set when run has outputs.
     meta: optional JSONB for target_month, effective_date, etc.
-    warnings: check_warn etc. step warnings; merged into meta when non-empty."""
+    warnings: check_warn etc. step warnings; merged into meta when non-empty.
+    lineage: step _lineage records (e.g. SQL run on databases); merged into meta when non-empty."""
     merged_meta = meta if meta is not None else {}
     if warnings:
         merged_meta = {**merged_meta, "warnings": list(warnings)}
+    if lineage:
+        merged_meta = {**merged_meta, "lineage": list(lineage)}
     upsert = getattr(store, "upsert_result", None)
     if callable(upsert):
         upsert(
@@ -265,6 +269,13 @@ def execute_plan(plan: Plan, ctx: RunContext) -> RunInfo:
                 for msg in _warnings:
                     if isinstance(msg, str):
                         info.warnings.append(msg)
+
+            # Aggregate op _lineage into run-level lineage (do not persist as artifact)
+            _lineage = step_output.get("_lineage")
+            if isinstance(_lineage, list):
+                for rec in _lineage:
+                    if isinstance(rec, dict):
+                        info.lineage.append({"step": step.name, **rec})
 
             out_spec = step_op.Outputs
             out_allowed = out_spec.allowed_keys()
@@ -338,6 +349,7 @@ def execute_plan(plan: Plan, ctx: RunContext) -> RunInfo:
             result_artifacts=result_artifacts_list,
             meta=ctx.meta,
             warnings=info.warnings,
+            lineage=info.lineage,
         )
         info.status = "succeeded"
         primary_path = result_artifacts_list[0]["path"] if result_artifacts_list else None
@@ -375,6 +387,7 @@ def execute_plan(plan: Plan, ctx: RunContext) -> RunInfo:
             result_artifacts=result_artifacts_list,
             meta=ctx.meta,
             warnings=info.warnings,
+            lineage=info.lineage,
         )
         failed_step = info.steps[-1].name if info.steps else None
         primary_path = result_artifacts_list[0]["path"] if result_artifacts_list else None

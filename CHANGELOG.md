@@ -8,7 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-( none )
+- **Databases**: named database connections injected into runs (`Engine(databases=Databases({...}))`, `RunStore.databases`). Typical pattern: the system of record lives in an external database; flowbook reads, computes, outputs and writes back. See `docs/adr/ADR-DATABASES.md`.
+- **SQL steps**: `sql_query` (rows as JSON), `sql_query_df` (DataFrame), `sql_execute` (one transaction; `sql` or `statements`). Parameters are always bound.
+- **SqlAlchemyDatabase** (`flowbook.extensions.sqlalchemy`, extra `flowbook[sql]`): SQLite / Postgres via SQLAlchemy; SQLite enables foreign keys.
+- **Run lineage**: steps may return `_lineage`; aggregated into `RunInfo.lineage` and `results.meta["lineage"]` (SQL steps record each call).
 
 ### Changed
 
