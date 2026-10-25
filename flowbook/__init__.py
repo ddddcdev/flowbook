@@ -14,6 +14,7 @@ from flowbook.core.artifacts.memory_store import InMemoryArtifactsStore
 from flowbook.core.artifacts.store import ArtifactsStore
 from flowbook.core.configs.memory_store import InMemoryConfigStore
 from flowbook.core.configs.null_store import NullConfigStore
+from flowbook.core.databases.store import Database, DatabaseNotConfigured, Databases
 from flowbook.core.engine.engine import Engine
 from flowbook.core.engine.session import RunSession
 from flowbook.core.registry.extensions import discover_steps, register_steps
@@ -38,6 +39,9 @@ __version__ = _version()
 __all__ = [
     "ArtifactIndex",
     "ArtifactsStore",
+    "Database",
+    "DatabaseNotConfigured",
+    "Databases",
     "DefaultRunStore",
     "discover_steps",
     "Engine",

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from flowbook.core.artifacts.store import ArtifactsStore, JsonValue
 from flowbook.core.configs.store import ConfigStore
+from flowbook.core.databases.store import Databases
 from flowbook.core.runtime.store import RunStore
 
 
@@ -12,6 +13,7 @@ from flowbook.core.runtime.store import RunStore
 class DefaultRunStore(RunStore):
     artifacts: ArtifactsStore
     configs: ConfigStore
+    databases: Databases = field(default_factory=Databases)
 
     def put(self, key: str, value: JsonValue, **kwargs: Any) -> str:
         return self.artifacts.put(key, value, **kwargs)
