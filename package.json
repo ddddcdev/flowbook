@@ -7,7 +7,7 @@
     "test": "tests"
   },
   "scripts": {
-    "db:fresh": "docker compose -f infra/compose.postgres.yml --env-file infra/.env.postgres down -v && docker compose -f infra/compose.postgres.yml --env-file infra/.env.postgres up -d",
+    "db:fresh": "node -e \"require(require('path').join(process.env.INIT_CWD||process.cwd(),'scripts','db-fresh.js'))\"",
     "typecheck": "uv run pyright",
     "lint": "uv run ruff check .",
     "lint:fix": "uv run ruff check . --fix",

@@ -23,9 +23,17 @@ docker compose -f infra/compose.streamlit.yml --env-file infra/.env.streamlit up
 For fresh DB (remove volume and recreate):
 
 ```sh
+npm run db:fresh
+```
+
+Or directly (from repo root):
+
+```sh
 docker compose -f infra/compose.postgres.yml --env-file infra/.env.postgres down -v
 docker compose -f infra/compose.postgres.yml --env-file infra/.env.postgres up -d
 ```
+
+**Note:** If you see "UNC paths are not supported" or "Couldn't find env file", the shell cwd may have switched to a Windows directory. Use `npm run db:fresh` (which resolves paths from the repo root) or run the `docker compose` commands from a **WSL terminal** with `cd` to the repo (e.g. `cd ~/repo/flowbook`).
 
 Build context is `..` (repo root). The Dockerfiles expect `pyproject.toml`, `uv.lock`, and `flowbook/` at context root. Dependencies via `uv pip install -e ".[full]" --no-sources` (lock file pins versions).
 
