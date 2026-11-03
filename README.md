@@ -68,7 +68,7 @@ To add your own steps: see [Adding custom steps](docs/adding-custom-steps.md) (m
 
 ## License
 
-Apache License 2.0
+[Apache License 2.0](LICENSE). Copyright 2026 d4c.dev (see [NOTICE](NOTICE)).
 
 
 
