@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [0.1.0a11] - 2026-11-05
+
 ### Added
 
 - **Databases**: named database connections injected into runs (`Engine(databases=Databases({...}))`, `RunStore.databases`). Typical pattern: the system of record lives in an external database; flowbook reads, computes, outputs and writes back. See `docs/adr/ADR-DATABASES.md`.
