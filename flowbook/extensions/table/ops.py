@@ -78,6 +78,10 @@ def validate_table(table: Mapping[str, Any], rules: Sequence[Mapping[str, Any]] 
     if not (isinstance(src_rows, list) and len(src_rows) == len(rows)):
         src_rows = None
 
+    def disp(r: int) -> int:
+        """Row number for messages: sheet row when known, else 1-based data row."""
+        return src_rows[r - 1] if src_rows is not None and 1 <= r <= len(src_rows) else r
+
     def add(sev: str, rule: str, message: str, budget: list[int], **fields: Any) -> None:
         if budget[0] <= 0:
             return
@@ -120,7 +124,7 @@ def validate_table(table: Mapping[str, Any], rules: Sequence[Mapping[str, Any]] 
                 add(
                     "error",
                     "primary_key",
-                    f"duplicate primary key {dict(zip(pk, k, strict=True))} (first at row {seen[k]})",
+                    f"duplicate primary key {dict(zip(pk, k, strict=True))} (first at row {disp(seen[k])})",
                     b,
                     row=r_i,
                     key=key_of(row),
@@ -165,7 +169,7 @@ def validate_table(table: Mapping[str, Any], rules: Sequence[Mapping[str, Any]] 
                     add(
                         sev,
                         rt,
-                        f"duplicate {dict(zip(target, k, strict=True))} (first at row {seen2[k]})",
+                        f"duplicate {dict(zip(target, k, strict=True))} (first at row {disp(seen2[k])})",
                         b,
                         row=r_i,
                         key=key_of(row),

@@ -79,7 +79,7 @@ def load_plan_file(path: str | Path) -> dict[str, Any]:
     return cfg
 
 
-def _preflight(plan_cfg: dict[str, Any], inputs: dict[str, Any], registry: Any) -> None:
+def preflight(plan_cfg: dict[str, Any], inputs: dict[str, Any], registry: Any) -> None:
     from flowbook.core.registry.registry import UnknownOp
     from flowbook.core.runtime.build import build
     from flowbook.core.runtime.resolve import collect_refs_in_inputs
@@ -197,7 +197,7 @@ def run_plan_file(
         parsed = dict(parse_input(i) for i in inputs)
         registry = Registry()
         discover_steps(registry)
-        _preflight(plan_cfg, parsed, registry)
+        preflight(plan_cfg, parsed, registry)
         dbs = _databases(databases)
     except InputError as e:
         return fail_input(str(e))
