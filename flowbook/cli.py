@@ -46,15 +46,23 @@ def _run_doctor() -> int:
     missing: list[str] = []
     hints: list[str] = []
 
-    # excel
+    # table (Excel I/O for tables, no pandas)
+    try:
+        __import__("openpyxl")
+        print("table:   ok (openpyxl)")
+    except ImportError:
+        print("table:   missing (openpyxl)")
+        missing.append("table")
+        hints.append('pip install "flowbook[table]"')
+
+    # pandas (DataFrame support, *_df steps)
     try:
         __import__("pandas")
-        __import__("openpyxl")
-        print("excel:   ok (pandas, openpyxl)")
+        print("pandas:  ok (pandas)")
     except ImportError:
-        print("excel:   missing (pandas, openpyxl)")
-        missing.append("excel")
-        hints.append('pip install "flowbook[excel]"')
+        print("pandas:  missing (pandas)")
+        missing.append("pandas")
+        hints.append('pip install "flowbook[pandas]"')
 
     # postgres
     try:

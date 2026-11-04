@@ -33,4 +33,4 @@ def test_cli_doctor_runs() -> None:
     assert result.returncode in (0, 1)
     assert "Python:" in result.stdout
     assert "flowbook:" in result.stdout
-    assert "excel:" in result.stdout
+    assert "table:" in result.stdout

@@ -28,7 +28,7 @@ def generate(output_dir: str | Path) -> Path:
         import openpyxl
     except ImportError:
         raise ImportError(
-            "fixture generate requires openpyxl. Install with: pip install flowbook[excel]"
+            "fixture generate requires openpyxl. Install with: pip install 'flowbook[table]'"
         ) from None
 
     out_dir = Path(output_dir)

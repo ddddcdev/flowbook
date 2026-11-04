@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
+- **`flowbook doctor`** checks `table` (openpyxl) and `pandas` separately and suggests those extras instead of `excel`.
 - `put_df` / `get_df` are no longer part of the core `ArtifactsStore` protocol; core stores, `DefaultRunStore` and `RunSession` get them from the pandas extension (`flowbook.extensions.dataframe`) when pandas is installed. Runtime calls behave as before with `[excel]` / `[postgres]` / `[full]`. Code typed against the protocol needs `getattr` or a concrete store type for the type checker.
 - `RunSession.put_input_value(name, value)` (any kind) and `RunSession.get_any(key)` added; `put_input_df` stays (pandas extension).
 - `sql` step module no longer needs pandas; `sql_query_df` is registered only when pandas is installed.

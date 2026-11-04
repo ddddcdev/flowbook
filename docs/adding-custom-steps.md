@@ -94,6 +94,45 @@ After the first install, **code changes** in your step modules are picked up on 
 - **Config refs**: Use `Field(json_schema_extra={"x-config-type": "input_profile"})` on config ref fields.
 - **Docstring**: Add a class docstring; it appears in `flowbook steps show` and API `GET /steps/{op_name}`.
 
+## Tables and issues
+
+**Tables**: pass tabular data as a flowbook table (plain JSON, no pandas) so the step runs in a core-only install. Build and read tables with `flowbook.core.table` (`make_table`, `records`, `require_table`, `column_names`).
+
+**Issues**: return `_issues` (a list of dicts) next to your outputs to report findings. Each issue has `severity` (`error`, `warning` or `review`) and `message`; add any fields you like (`row`, `sheet_row`, `column`, `key`, `rule`). The engine adds `step`, collects them into `RunInfo.issues` and the results meta, and they set the exit code of `flowbook run` (`2` if any error, `1` if only warnings). `_issues` is not stored as an artifact.
+
+```python
+from typing import Any
+
+from flowbook import step, register_from_steps
+from flowbook.core.registry.base_op import BaseOp, BaseInputs, BaseOutputs
+from flowbook.core.runtime.issues import issue
+from flowbook.core.table import records, require_table
+
+@step("check_amounts")
+class CheckAmountsOp(BaseOp):
+    """Flag rows whose amount is negative."""
+
+    class Inputs(BaseInputs):
+        table: dict[str, Any]
+
+    class Outputs(BaseOutputs):
+        count: int
+
+    def __call__(self, inputs, store):
+        t = require_table(inputs["table"])
+        src = t.get("source_rows") or []
+        found = [
+            issue("error", f"negative amount: {r['amount']}", row=i, sheet_row=src[i] if src else None, column="amount")
+            for i, r in enumerate(records(t))
+            if r["amount"] is not None and r["amount"] < 0
+        ]
+        return {"count": len(found), "_issues": found}
+
+register = register_from_steps()
+```
+
+Keep steps that need pandas or another optional dependency in a separate module, and register it only when its import succeeds. flowbook's built-in steps do the same: modules whose dependency is missing are skipped at discovery (`SKIPPED_STEP_MODULES`).
+
 ---
 
 ## Summary
