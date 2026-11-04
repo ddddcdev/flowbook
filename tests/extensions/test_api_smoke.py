@@ -352,7 +352,7 @@ def test_export_excel_with_bindings(client: TestClient):
 
     # Pre-populate a DataFrame artifact that the export plan will consume
     df = pd.DataFrame({"col_a": [1, 2], "col_b": [3, 4]})
-    engine.store.put_df("artifact/test/df", df)
+    engine.store.put_df("artifact/test/df", df)  # pyright: ignore[reportAttributeAccessIssue]
 
     r = client.post(
         "/export",

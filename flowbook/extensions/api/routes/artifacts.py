@@ -159,21 +159,32 @@ def get_artifact_raw(key: str) -> Response:
 
 @router.get("/{key:path}/as_excel")
 def get_artifact_as_excel(key: str) -> Response:
-    """Return DataFrame artifact as xlsx. Use for import (read/df) download."""
-    import pandas as pd
+    """Return a DataFrame or table artifact as xlsx. Use for import (read/df) download.
+
+    Tables are written with openpyxl only; DataFrames need pandas."""
+    from flowbook.core.table import is_table
 
     engine = get_engine()
     try:
         store = engine.store
         val = store.get_any(key)
-        if not isinstance(val, pd.DataFrame):
-            raise ValueError(f"Artifact {key} is not a DataFrame; use /raw for other types")
         filename = _download_filename(key, store, "application/vnd.ms-excel") or "imported.xlsx"
-        buf = io.BytesIO()
-        val.to_excel(buf, sheet_name="out", index=False, engine="openpyxl")
-        buf.seek(0)
+        if is_table(val):
+            from flowbook.extensions.table.excel import write_excel_tables
+
+            content = write_excel_tables({"out": val})
+        else:
+            try:
+                import pandas as pd
+            except ImportError:
+                pd = None  # type: ignore[assignment]
+            if pd is None or not isinstance(val, pd.DataFrame):
+                raise ValueError(f"Artifact {key} is not a DataFrame or table; use /raw for other types")
+            buf = io.BytesIO()
+            val.to_excel(buf, sheet_name="out", index=False, engine="openpyxl")
+            content = buf.getvalue()
         return Response(
-            content=buf.getvalue(),
+            content=content,
             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )

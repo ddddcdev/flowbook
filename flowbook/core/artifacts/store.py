@@ -6,7 +6,7 @@ from typing import Any, Protocol, runtime_checkable
 JsonPrimitive = str | int | float | bool | None
 JsonValue = JsonPrimitive | list["JsonValue"] | dict[str, "JsonValue"]
 
-# DataFrame in protocol: use Any to avoid importing pandas at import time (core stays light).
+# Kept for backward compatibility of imports; core no longer types DataFrames.
 DataFrameAny = Any
 
 
@@ -17,7 +17,11 @@ class ArtifactNotFound(KeyError):
 @runtime_checkable
 class ArtifactsStore(Protocol):
     """Use get_dict(key) when the artifact is a dict (e.g. inspect result, plan).
-    Use get(key) for other JsonValue (primitives, lists)."""
+    Use get(key) for other JsonValue (primitives, lists).
+
+    Core covers JSON and bytes. Other kinds (e.g. pandas DataFrame via ``put_df`` /
+    ``get_df``) are provided by extensions; see flowbook.core.extension_methods and
+    flowbook.core.artifacts.serializers."""
 
     def put(self, key: str, value: JsonValue, **kwargs: Any) -> str: ...
     def get(self, key: str) -> JsonValue: ...
@@ -28,7 +32,4 @@ class ArtifactsStore(Protocol):
     def put_bytes(self, key: str, data: bytes, **kwargs: Any) -> str: ...
     def get_bytes(self, key: str) -> bytes: ...
 
-    def put_df(self, key: str, df: DataFrameAny, **kwargs: Any) -> str: ...
-    def get_df(self, key: str) -> DataFrameAny: ...
-
-    def get_any(self, key: str) -> JsonValue | bytes | DataFrameAny: ...
+    def get_any(self, key: str) -> Any: ...

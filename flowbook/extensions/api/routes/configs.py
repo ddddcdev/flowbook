@@ -16,6 +16,7 @@ from sqlalchemy import text
 from flowbook.core.configs.introspect import get_config_type_schema
 from flowbook.core.configs.spec_types import CONFIG_TYPE_TO_SPEC_TYPE, Plan
 from flowbook.core.logging import get_logger
+from flowbook.core.runtime.issues import exit_code
 from flowbook.extensions.api.deps import get_engine
 from flowbook.extensions.api.errors import to_http_error
 from flowbook.extensions.api.schemas import (
@@ -273,6 +274,8 @@ def _run_info_to_response(info) -> RunResponse:
             for s in info.steps
         ],
         warnings=list(info.warnings),
+        issues=list(info.issues),
+        exit_code=exit_code(info.status, info.warnings, info.issues),
     )
 
 

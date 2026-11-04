@@ -11,13 +11,15 @@ executor: Executes a Plan sequentially (run_id > exec(plan) > step hierarchy).
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, cast
+from typing import Any
 
 from flowbook.core.artifacts.key_utils import build_artifact_key
+from flowbook.core.artifacts.serializers import content_type_for_value, persist_value
 from flowbook.core.artifacts.store import JsonValue
 from flowbook.core.logging import get_logger
 from flowbook.core.registry.registry import UnknownOp
 from flowbook.core.runtime.context import RunContext
+from flowbook.core.runtime.issues import normalize_issue
 from flowbook.core.runtime.resolve import collect_refs_in_inputs, resolve_value
 from flowbook.core.runtime.store import RunStore
 from flowbook.core.runtime.types import Plan, RunInfo, Step, StepRunInfo
@@ -96,13 +98,7 @@ def _resolve_inputs(step: Step, ctx: RunContext) -> dict[str, object]:
 
 
 def _content_type_for_value(value: JsonValue | bytes | object) -> str:
-    if isinstance(value, bytes):
-        return "application/octet-stream"
-    import pandas as pd
-
-    if isinstance(value, pd.DataFrame):
-        return "application/vnd.dataframe"
-    return "application/json"
+    return content_type_for_value(value)
 
 
 def _persist_output(
@@ -112,22 +108,14 @@ def _persist_output(
     *,
     created_at: object = None,
     meta: dict | None = None,
-) -> None:
+) -> str:
+    """Persist by kind (bytes / registered serializer / JSON). Returns the content type."""
     kwargs: dict = {}
     if created_at is not None:
         kwargs["created_at"] = created_at
     if meta:
         kwargs["meta"] = dict(meta)
-    if isinstance(value, bytes):
-        store.put_bytes(out_key, value, **kwargs)
-        return
-    # Lazy import to keep core import-safe (no pandas at import time).
-    import pandas as pd
-
-    if isinstance(value, pd.DataFrame):
-        store.put_df(out_key, value, **kwargs)
-        return
-    store.put(out_key, cast(JsonValue, value), **kwargs)
+    return persist_value(store, out_key, value, **kwargs)
 
 
 def _result_artifacts_from_plan(plan: object, info: RunInfo) -> list[dict[str, str | None]] | None:
@@ -187,6 +175,7 @@ def _upsert_result(
     meta: dict | None = None,
     warnings: list[str] | None = None,
     lineage: list[dict[str, Any]] | None = None,
+    issues: list[dict[str, Any]] | None = None,
 ) -> None:
     """Upsert results if store supports it.
     result_artifacts: list of {path, label} for main results. Always set when run has outputs.
@@ -198,6 +187,8 @@ def _upsert_result(
         merged_meta = {**merged_meta, "warnings": list(warnings)}
     if lineage:
         merged_meta = {**merged_meta, "lineage": list(lineage)}
+    if issues:
+        merged_meta = {**merged_meta, "issues": list(issues)}
     upsert = getattr(store, "upsert_result", None)
     if callable(upsert):
         upsert(
@@ -270,6 +261,13 @@ def execute_plan(plan: Plan, ctx: RunContext) -> RunInfo:
                     if isinstance(msg, str):
                         info.warnings.append(msg)
 
+            # Aggregate op _issues (validation severities) into run-level issues
+            _issues = step_output.get("_issues")
+            if isinstance(_issues, list):
+                for rec in _issues:
+                    if isinstance(rec, dict):
+                        info.issues.append(normalize_issue(rec, step.name))
+
             # Aggregate op _lineage into run-level lineage (do not persist as artifact)
             _lineage = step_output.get("_lineage")
             if isinstance(_lineage, list):
@@ -301,8 +299,7 @@ def execute_plan(plan: Plan, ctx: RunContext) -> RunInfo:
                 out_key = build_artifact_key(ctx.run_id, ctx.entity_key, path)
                 logical_address = path
                 created_at = datetime.now(timezone.utc)  # noqa: UP017
-                content_type = _content_type_for_value(out_value)
-                _persist_output(
+                content_type = _persist_output(
                     ctx.store,
                     out_key,
                     out_value,
@@ -350,6 +347,7 @@ def execute_plan(plan: Plan, ctx: RunContext) -> RunInfo:
             meta=ctx.meta,
             warnings=info.warnings,
             lineage=info.lineage,
+            issues=info.issues,
         )
         info.status = "succeeded"
         primary_path = result_artifacts_list[0]["path"] if result_artifacts_list else None
@@ -388,6 +386,7 @@ def execute_plan(plan: Plan, ctx: RunContext) -> RunInfo:
             meta=ctx.meta,
             warnings=info.warnings,
             lineage=info.lineage,
+            issues=info.issues,
         )
         failed_step = info.steps[-1].name if info.steps else None
         primary_path = result_artifacts_list[0]["path"] if result_artifacts_list else None

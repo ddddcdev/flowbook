@@ -17,7 +17,14 @@ from flowbook.core.databases.store import Statement
 from flowbook.core.registry.base_op import BaseInputs, BaseOp, BaseOutputs
 from flowbook.core.registry.step_decorator import register_from_steps, step
 from flowbook.core.runtime.store import RunStore
-from flowbook.extensions.steps._types import DataFrame
+from flowbook.core.table import infer_column_type, make_table
+
+try:  # DataFrame variant needs pandas; the rest of the SQL steps do not.
+    from flowbook.extensions.steps._types import DataFrame
+
+    _HAS_PANDAS = True
+except ModuleNotFoundError:  # minimal install
+    _HAS_PANDAS = False
 
 
 def _json_value(value: Any) -> Any:
@@ -66,25 +73,27 @@ class SqlQueryOp(BaseOp):
         return out
 
 
-@step("sql_query_df")
-class SqlQueryDfOp(BaseOp):
-    """Run a read query on a named database. Returns a DataFrame."""
+@step("sql_query_table")
+class SqlQueryTableOp(BaseOp):
+    """Run a read query on a named database. Returns a flowbook table (no pandas needed)."""
 
     class Inputs(BaseInputs):
         db: str
         sql: str
         params: dict[str, Any] | None = None
+        primary_key: list[str] = []
+        name: str | None = None
 
     class Outputs(BaseOutputs):
-        model_config = ConfigDict(arbitrary_types_allowed=True)
-        df: DataFrame
+        table: dict[str, Any]
 
     def __call__(self, inputs: dict[str, Any], store: RunStore) -> dict[str, Any]:
-        import pandas as pd
-
         inp = self.Inputs.model_validate(inputs)
         rows = _json_rows(store.databases.get(inp.db).query(inp.sql, inp.params))
-        out = self.Outputs(df=pd.DataFrame(rows)).model_dump(mode="python")
+        names = list(rows[0].keys()) if rows else []
+        cols = [{"name": n, "type": infer_column_type([r.get(n) for r in rows])} for n in names]
+        table = make_table(cols, rows, primary_key=inp.primary_key, name=inp.name, encode=False)
+        out = self.Outputs(table=table).model_dump(mode="python")
         out["_lineage"] = [
             {
                 "db": inp.db,
@@ -95,6 +104,39 @@ class SqlQueryDfOp(BaseOp):
             }
         ]
         return out
+
+
+if _HAS_PANDAS:
+
+    @step("sql_query_df")
+    class SqlQueryDfOp(BaseOp):
+        """Run a read query on a named database. Returns a DataFrame."""
+
+        class Inputs(BaseInputs):
+            db: str
+            sql: str
+            params: dict[str, Any] | None = None
+
+        class Outputs(BaseOutputs):
+            model_config = ConfigDict(arbitrary_types_allowed=True)
+            df: DataFrame
+
+        def __call__(self, inputs: dict[str, Any], store: RunStore) -> dict[str, Any]:
+            import pandas as pd
+
+            inp = self.Inputs.model_validate(inputs)
+            rows = _json_rows(store.databases.get(inp.db).query(inp.sql, inp.params))
+            out = self.Outputs(df=pd.DataFrame(rows)).model_dump(mode="python")
+            out["_lineage"] = [
+                {
+                    "db": inp.db,
+                    "op": "query",
+                    "sql": inp.sql,
+                    "params": inp.params or {},
+                    "row_count": len(rows),
+                }
+            ]
+            return out
 
 
 class SqlStatement(BaseModel):

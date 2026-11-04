@@ -11,7 +11,19 @@ from flowbook.core.configs.spec_types import LookupTable
 from flowbook.core.registry.base_op import BaseInputs, BaseOp, BaseOutputs
 from flowbook.core.registry.step_decorator import register_from_steps, step
 from flowbook.core.runtime.store import RunStore
+from flowbook.core.table import is_table
 from flowbook.extensions.steps._types import DataFrame
+
+
+def _lookup_frame(value: Any, key: str) -> pd.DataFrame:
+    """Lookup artifact may be a DataFrame or a flowbook table."""
+    if isinstance(value, pd.DataFrame):
+        return value
+    if is_table(value):
+        from flowbook.extensions.steps.table_df import table_to_df
+
+        return table_to_df(value)
+    raise TypeError(f"lookup artifact is neither DataFrame nor table: {key}")
 
 
 @step("lookup_table")
@@ -45,7 +57,7 @@ class LookupTableOp(BaseOp):
             if name is None:
                 raise ValueError("lookup_table: provide lookup_df or lookup_spec_name")
             spec = store.configs.get_spec(LookupTable, name)
-            lookup_df = store.get_df(spec["artifact_key"])
+            lookup_df = _lookup_frame(store.get_any(spec["artifact_key"]), spec["artifact_key"])
         assert lookup_df is not None
         on = inp.on
         lookup_on = inp.lookup_on or on

@@ -8,9 +8,21 @@ flowbook --version
 flowbook doctor
 ```
 
-Core-only install has no heavy dependencies. For Excel (.xlsx, .xls), Postgres, and FastAPI extensions:
+Core-only install depends on `pydantic` only (no pandas). It runs plans over JSON, bytes and tables. Add extras as needed:
+
+| Extra | Adds | For |
+|---|---|---|
+| `table` | openpyxl | Excel read/write for tables (no pandas) |
+| `pandas` | pandas | DataFrame values, `put_df` / `get_df`, `*_df` steps |
+| `excel` | pandas, openpyxl, xlrd | DataFrame-based Excel steps (.xlsx, .xls) |
+| `sql` | SQLAlchemy | SQL steps (`sql_query`, `sql_query_table`, `sql_execute`) |
+| `postgres` | psycopg, SQLAlchemy, pandas, pyarrow | Postgres store and databases |
+| `fastapi` | FastAPI, uvicorn | HTTP API |
+| `ai` | openai | `chat_completion` step |
+| `full` | table, pandas, postgres, fastapi | Everything above except `ai` and xlrd |
 
 ```sh
+pip install "flowbook[table]"   # tables + Excel, no pandas
 pip install "flowbook[full]"
 ```
 
@@ -36,7 +48,17 @@ flowbook steps list # List available steps (ops)
 flowbook steps show <op_name>  # Show step spec (inputs, outputs)
 ```
 
-`flowbook doctor` prints Python/OS/flowbook version and suggests `pip install "flowbook[excel]"`, `"flowbook[postgres]"`, `"flowbook[fastapi]"`, or `"flowbook[full]"` for missing extensions.
+`flowbook run` (no extra needed) runs a plan file locally with an in-memory store:
+
+```sh
+flowbook run --plan plan.json --input src=@book.xlsx --input sheet=Sheet1 --out out/
+flowbook run --plan plan.json --input src=@book.xlsx --json   # machine-readable result
+```
+
+Inputs: `key=@file` (bytes), `key=str:text`, `key=json:...`, or `key=value` (JSON if it parses, else string). `--database name=URL` registers a database for SQL steps.
+Exit codes: `0` ok, `1` warnings, `2` validation errors or failed run, `3` invalid input (missing file, unknown op, unbound input).
+
+`flowbook doctor` prints Python/OS/flowbook version and suggests `pip install "flowbook[table]"`, `"flowbook[pandas]"`, `"flowbook[postgres]"`, `"flowbook[fastapi]"`, or `"flowbook[full]"` for missing extensions.
 
 ## Concept
 
@@ -45,6 +67,9 @@ flowbook steps show <op_name>  # Show step spec (inputs, outputs)
 - **Extend via extensions**: The **behavior** of each step is an **op** registered in a `Registry`. Add new ops in your own package; the framework only resolves `op name → run op`. No need to touch the core.
 - **Single data rule**: Data lives only in **Artifacts**; steps receive resolved values and return a dict. Contracts are explicit (e.g. `PortSpec` for inputs).
 - **AI-friendly**: Config (plans, rules, mappings) is easy for LLMs to generate or choose. New ops (including AI-backed ones) plug in the same way. You can call LLMs inside an op; the engine stays agnostic.
+- **Tables**: the core tabular value is a plain-JSON table (`flowbook.core.table`): typed columns, primary key, positional rows, optional source (sheet) row numbers. No pandas needed. Steps: `table_read_excel`, `table_write_excel` (extra `table`), `table_validate` (types, nullability, primary key, rules such as `not_null`, `unique`, `allowed`, `pattern`, `range`), `table_diff`, `sql_query_table`; `table_to_df` / `df_to_table` with pandas.
+- **Issues**: a step may return `_issues` (`severity`: `error` / `warning` / `review`). They are collected into `RunInfo.issues`, the results meta, the API response (`issues`, `exit_code`) and the `flowbook run` exit code.
+- **Values by kind**: `session.put_input_value(name, value)` / `store.put_object(key, value)` persist bytes, tables and JSON in core; extensions register more kinds (e.g. pandas DataFrame via `flowbook.serializers`). Extension-only methods such as `put_df` / `get_df` are added through the `flowbook.methods` entry points and exist only when the extension is installed.
 
 ## Usage (high-level)
 
@@ -80,7 +105,7 @@ The commands below are for **local development**. The Docker subcommands (`flowb
 
 ## Dev / Demo
 
-API and Streamlit UI run from the repo for development and demos. Postgres is required for the API.
+API and UIs run from the repo for development and demos. Without `FLOWBOOK_DATABASE_URL` the API uses an in-memory store (`POST /run` works; saved configs, `/import` and results history need Postgres).
 
 ### Postgres
 
@@ -109,7 +134,15 @@ API docs: <http://localhost:8000/docs>
 
 Docker: `flowbook api up` / `flowbook api down` (uses infra/.env.api, network_mode: host). Cloud deploy: `docker build -f infra/Dockerfile.api -t flowbook-api .` — set `FLOWBOOK_DATABASE_URL` via env/secrets; image listens on `$PORT`.
 
-### Streamlit UI
+### Web UI (React, prototype)
+
+```sh
+cd ui && npm install && npm run dev   # http://localhost:5173, proxies /api to :8000
+```
+
+Run a pasted plan with attached files (`POST /run`), see validation issues, preview tables, download outputs as files or Excel. Also lists artifacts and steps. Needs Node; not included in the Python package. See [ui/README.md](ui/README.md).
+
+### Streamlit UI (sample)
 
 ```sh
 flowbook streamlit
@@ -117,7 +150,7 @@ flowbook streamlit
 
 Runs in a separate venv (pandas version compatibility). Requires the API. If you see `ModuleNotFoundError: altair.vegalite.v4`, remove `.venv-ui` and run again.
 
-Tabs: Steps, Inspect, Import, Artifacts, Export, Download, Configs.
+Tabs: Health, Chat, Inspect, Import, Export, Results, Artifacts, Entities, Configs, AI Edit, Steps.
 
 Docker: `flowbook streamlit up` / `flowbook streamlit down` (uses infra/.env.streamlit). Cloud deploy: `docker build -f infra/Dockerfile.streamlit -t flowbook-streamlit .` — set `FLOWBOOK_API_URL` via env/secrets.
 

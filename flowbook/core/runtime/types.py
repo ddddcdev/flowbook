@@ -50,4 +50,6 @@ class RunInfo:
     artifacts_written: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    # Validation issues: {"severity": "error"|"warning"|"review", "message", "step", ...}
+    issues: list[dict[str, Any]] = field(default_factory=list)
     lineage: list[dict[str, Any]] = field(default_factory=list)

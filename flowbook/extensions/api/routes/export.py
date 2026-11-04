@@ -13,6 +13,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Form
 
+from flowbook.core.runtime.issues import exit_code
 from flowbook.extensions.api.deps import get_engine
 from flowbook.extensions.api.errors import to_http_error
 from flowbook.extensions.api.schemas import ExportRequest, RunResponse
@@ -36,6 +37,8 @@ def _run_info_to_response(info: Any) -> RunResponse:
             for s in info.steps
         ],
         warnings=list(info.warnings),
+        issues=list(info.issues),
+        exit_code=exit_code(info.status, info.warnings, info.issues),
     )
 
 
@@ -88,6 +91,8 @@ def export_artifacts(req: ExportRequest) -> RunResponse:
                     for s in exec_info.steps
                 ],
                 warnings=list(exec_info.warnings),
+                issues=list(exec_info.issues),
+                exit_code=exit_code(exec_info.status, exec_info.warnings, exec_info.issues),
             )
         except Exception as e:
             raise to_http_error(e, run_id=session.run_id) from e
