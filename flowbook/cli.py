@@ -99,6 +99,10 @@ def main() -> int:
     doctor_parser = subparsers.add_parser("doctor", help="check env and suggest missing extras")
     doctor_parser.set_defaults(func=lambda _: _run_doctor())
 
+    from flowbook.run_cli import add_argparse
+
+    add_argparse(subparsers)
+
     args = parser.parse_args()
     if args.command is None:
         parser.print_help()

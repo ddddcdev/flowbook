@@ -5,17 +5,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from flowbook.core.artifacts.store import ArtifactNotFound, ArtifactsStore, JsonValue
-
-
-def _pd() -> Any:
-    """Lazy import to keep core import-safe (no pandas at import time)."""
-    import pandas as pd
-
-    return pd
+from flowbook.core.extension_methods import ExtensionMethods
 
 
 @dataclass
-class InMemoryArtifactsStore(ArtifactsStore):
+class InMemoryArtifactsStore(ExtensionMethods, ArtifactsStore):
     """In-memory artifact store for single-run execution only.
 
     Does not support runs, results, or persistence across sessions.
@@ -65,20 +59,10 @@ class InMemoryArtifactsStore(ArtifactsStore):
             raise TypeError(f"artifact is not bytes: {key}")
         return bytes(b)
 
-    # ---- df (lazy pandas) ----
-    def put_df(self, key: str, df: Any, **kwargs: object) -> str:
-        pd = _pd()
-        if not isinstance(df, pd.DataFrame):
-            raise TypeError(f"put_df expects pandas.DataFrame; got {type(df).__name__}")
-        self._data[key] = df
+    # ---- arbitrary in-process objects (used by extension serializers, e.g. DataFrame) ----
+    def put_object(self, key: str, value: object, **kwargs: object) -> str:
+        self._data[key] = value
         return key
-
-    def get_df(self, key: str) -> Any:
-        v = self.get_any(key)
-        pd = _pd()
-        if not isinstance(v, pd.DataFrame):
-            raise TypeError(f"artifact is not DataFrame: {key}")
-        return v
 
     # ---- internal helpers ----
     def get_any(self, key: str) -> Any:

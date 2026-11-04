@@ -33,6 +33,11 @@ Documentation = "https://github.com/ddddcdev/flowbook#readme"
 "Bug Tracker" = "https://github.com/ddddcdev/flowbook/issues"
 
 [project.optional-dependencies]
+# Tables (flowbook.core.table) with Excel I/O, validation, diff: openpyxl only, no pandas.
+table = ["openpyxl>=3.1.5,<4.0.0"]
+# pandas DataFrame support: dataframe serializer, put_df / get_df, *_df steps.
+pandas = ["pandas>=3.0.0,<4.0.0"]
+# Kept as before (pandas + openpyxl + xlrd) so existing installs do not break.
 excel = ["pandas>=3.0.0,<4.0.0", "openpyxl>=3.1.5,<4.0.0", "xlrd>=2.0.1"]
 postgres = [
     "psycopg[binary]>=3.3.2,<4.0.0",
@@ -89,6 +94,16 @@ flowbook = "flowbook.core.registry.extensions:register_steps"
 
 [project.entry-points."flowbook.cli"]
 flowbook = "flowbook.extensions.cli.cli:register_cli"
+
+[project.entry-points."flowbook.serializers"]
+# Value kinds beyond JSON / bytes. Skipped when the optional dependency is missing.
+dataframe = "flowbook.extensions.dataframe:SERIALIZER"
+
+[project.entry-points."flowbook.methods"]
+# Methods added to core stores / RunSession by extensions (see flowbook.core.extension_methods).
+put_df = "flowbook.extensions.dataframe:put_df"
+get_df = "flowbook.extensions.dataframe:get_df"
+put_input_df = "flowbook.extensions.dataframe:put_input_df"
 
 [project.entry-points."flowbook.api"]
 # Extensions register here (e.g. flowbook_demo = "flowbook_demo.api:register_api")

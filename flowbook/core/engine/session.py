@@ -15,7 +15,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from flowbook.core.artifacts.key_utils import build_artifact_key
+from flowbook.core.artifacts.serializers import persist_value
 from flowbook.core.artifacts.store import JsonValue
+from flowbook.core.extension_methods import ExtensionMethods
 from flowbook.core.logging import get_logger
 from flowbook.core.registry.registry import Registry
 from flowbook.core.runtime.build import build
@@ -50,7 +52,7 @@ def _primary_artifact_path_from_info(info: RunInfo) -> str | None:
 
 
 @dataclass
-class RunSession:
+class RunSession(ExtensionMethods):
     run_id: str
     entity_key: str
     store: RunStore
@@ -94,9 +96,10 @@ class RunSession:
         self._bindings[name] = key
         return key
 
-    def put_input_df(self, name: str, df: Any) -> str:
+    def put_input_value(self, name: str, value: object) -> str:
+        """Put an input of any registered kind (JSON, bytes, or extension kinds like DataFrame)."""
         key = self._input_key(name)
-        self.store.put_df(key, df)
+        persist_value(self.store, key, value)
         self._bindings[name] = key
         return key
 
@@ -115,8 +118,8 @@ class RunSession:
     def get_bytes(self, key: str) -> bytes:
         return self.store.get_bytes(key)
 
-    def get_df(self, key: str) -> Any:
-        return self.store.get_df(key)
+    def get_any(self, key: str) -> Any:
+        return self.store.get_any(key)
 
     def list(self, prefix: str | None = None) -> list[str]:
         if prefix is None:

@@ -43,6 +43,10 @@ class RunResponse(BaseModel):
     errors: list[str] = []
     steps: list[dict[str, Any]] = []
     warnings: list[str] = []
+    # Validation issues from steps ({"severity", "message", "step", ...}) and the CLI-equivalent
+    # exit code (0 ok, 1 warnings, 2 validation error / failed). See flowbook.core.runtime.issues.
+    issues: list[dict[str, Any]] = []
+    exit_code: int = 0
 
 
 # ---- /export ----

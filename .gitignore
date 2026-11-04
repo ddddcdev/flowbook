@@ -147,3 +147,5 @@ Thumbs.db
 
 node_modules/
 .ruff_cache/
+.scratch/
+

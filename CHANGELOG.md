@@ -12,14 +12,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **SQL steps**: `sql_query` (rows as JSON), `sql_query_df` (DataFrame), `sql_execute` (one transaction; `sql` or `statements`). Parameters are always bound.
 - **SqlAlchemyDatabase** (`flowbook.extensions.sqlalchemy`, extra `flowbook[sql]`): SQLite / Postgres via SQLAlchemy; SQLite enables foreign keys.
 - **Run lineage**: steps may return `_lineage`; aggregated into `RunInfo.lineage` and `results.meta["lineage"]` (SQL steps record each call).
+- **Minimal install runs plans**: with only `pydantic` (no pandas), plans over JSON / bytes / tables now run. Step modules whose optional dependency is missing are skipped at discovery (`flowbook.core.registry.extensions.SKIPPED_STEP_MODULES`) instead of failing.
+- **Value serializers** (`flowbook.core.artifacts.serializers`): how a step output kind is stored is now a registry (entry point group `flowbook.serializers`). Order: bytes → registered kinds → JSON.
+- **Extension methods** (`flowbook.core.extension_methods`, entry point group `flowbook.methods`): extensions add methods to core stores / `RunSession`. `put_df` / `get_df` / `put_input_df` come from the pandas extension this way.
+- **Table type** (`flowbook.core.table`): JSON tabular value `{"kind": "flowbook.table", "columns": [{name, type, nullable}], "primary_key", "rows"}`; dates ISO 8601, NUMERIC as string, empty as null. Content type `application/vnd.flowbook.table+json`.
+- **Table steps**: `table_read_excel` / `table_write_excel` (openpyxl only: header row, skip sample rows, exclude rows, select / rename / type columns, read all as string; one sheet = one table), `table_validate` (types, nullability, primary key, rules: required_columns / not_null / unique / allowed / pattern / range / row_count), `table_diff` (match by key: added / removed / changed), `table_to_df` / `df_to_table`, `sql_query_table`.
+- **Validation issues**: steps may return `_issues` (`severity`: error / warning / review). Aggregated into `RunInfo.issues`, `results.meta["issues"]`, and API run responses (`issues`, `exit_code`).
+- **`flowbook run --plan <file.json> --input key=value ... [--json] [--out DIR]`**: run a plan locally (in-memory store), also without `flowbook[dev]`. Inputs: `key=@file` (bytes), `key=str:..`, `key=json:..`. Exit codes: 0 ok, 1 warnings, 2 validation error / failed, 3 invalid input.
+- **Extras** `[table]` (openpyxl) and `[pandas]`.
+- `read_excel_table`: `dtype` (`"str"` or `{column: dtype}`) and `skip_rows_after_header`. Defaults unchanged.
+- `lookup_table`: lookup artifacts may be tables. `GET /artifacts/{key}/as_excel`: tables are written with openpyxl.
+- CI: `minimal` job runs `tests/minimal` without pandas.
 
 ### Changed
 
-( none )
+- `put_df` / `get_df` are no longer part of the core `ArtifactsStore` protocol; core stores, `DefaultRunStore` and `RunSession` get them from the pandas extension (`flowbook.extensions.dataframe`) when pandas is installed. Runtime calls behave as before with `[excel]` / `[postgres]` / `[full]`. Code typed against the protocol needs `getattr` or a concrete store type for the type checker.
+- `RunSession.put_input_value(name, value)` (any kind) and `RunSession.get_any(key)` added; `put_input_df` stays (pandas extension).
+- `sql` step module no longer needs pandas; `sql_query_df` is registered only when pandas is installed.
 
 ### Breaking
 
-( none )
+( none at runtime with pandas installed; Streamlit UI not covered )
 
 ## [0.1.0a10] - 2026-03-23
 

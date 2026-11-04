@@ -843,6 +843,27 @@ def main() -> None:
         code = _run_doctor()
         raise t.Exit(code)
 
+    @app.command("run")
+    def run_cmd(
+        plan: str = t.Option(..., "--plan", help="plan JSON file"),
+        input: list[str] | None = t.Option(  # noqa: A002, B008
+            None, "--input", help="key=value | key=@file | key=str:.. | key=json:.."
+        ),
+        as_json: bool = t.Option(False, "--json", help="print the result as JSON"),
+        out: str | None = t.Option(None, "--out", help="write result artifacts to this directory"),
+        out_all: bool = t.Option(False, "--out-all", help="with --out: write every step output"),
+        database: list[str] | None = t.Option(  # noqa: B008
+            None, "--database", help="name=URL (SQLAlchemy; extra [sql])"
+        ),
+    ) -> None:
+        """Run a plan file (in-memory store). Exit: 0 ok, 1 warnings, 2 validation error, 3 bad input."""
+        from flowbook.run_cli import run_plan_file
+
+        code = run_plan_file(
+            plan, input or [], as_json=as_json, out=out, out_all=out_all, databases=database or []
+        )
+        raise t.Exit(code)
+
     discover_cli_extensions(app)
     app()
 

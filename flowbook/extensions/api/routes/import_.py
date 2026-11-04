@@ -11,6 +11,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 
+from flowbook.core.runtime.issues import exit_code
 from flowbook.extensions.api.deps import get_engine
 from flowbook.extensions.api.errors import to_http_error
 from flowbook.extensions.api.schemas import ImportRequest, RunResponse
@@ -34,6 +35,8 @@ def _run_info_to_response(info: Any) -> RunResponse:
             for s in info.steps
         ],
         warnings=list(info.warnings),
+        issues=list(info.issues),
+        exit_code=exit_code(info.status, info.warnings, info.issues),
     )
 
 

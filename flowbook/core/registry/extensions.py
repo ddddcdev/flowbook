@@ -5,9 +5,15 @@ import importlib.metadata
 import pkgutil
 from types import ModuleType
 
+from flowbook.core.logging import get_logger
 from flowbook.core.registry.registry import Registry
 
+logger = get_logger(__name__)
+
 ENTRY_POINT_GROUP_STEPS = "flowbook.steps"
+
+# module name -> missing top-level dependency (filled by register_steps)
+SKIPPED_STEP_MODULES: dict[str, str] = {}
 
 
 def _iter_submodules(pkg: ModuleType) -> list[str]:
@@ -21,11 +27,22 @@ def register_steps(registry: Registry, package: str = "flowbook.extensions.steps
     """
     Load modules under `package.*` and call `register(registry)` if present.
     Used by flowbook's built-in steps plugin (registered via entry point).
+
+    Modules whose optional dependency is missing (e.g. pandas in a minimal install) are
+    skipped and recorded in ``SKIPPED_STEP_MODULES``; other import errors propagate.
     """
     pkg = importlib.import_module(package)
 
     for mod_name in _iter_submodules(pkg):
-        mod = importlib.import_module(mod_name)
+        try:
+            mod = importlib.import_module(mod_name)
+        except ModuleNotFoundError as e:
+            missing = (e.name or "").split(".")[0]
+            if not missing or missing == "flowbook":
+                raise
+            SKIPPED_STEP_MODULES[mod_name] = missing
+            logger.debug("step module skipped", extra={"module": mod_name, "missing": missing})
+            continue
         fn = getattr(mod, "register", None)
         if callable(fn):
             fn(registry)

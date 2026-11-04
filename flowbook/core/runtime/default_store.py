@@ -6,11 +6,12 @@ from typing import Any
 from flowbook.core.artifacts.store import ArtifactsStore, JsonValue
 from flowbook.core.configs.store import ConfigStore
 from flowbook.core.databases.store import Databases
+from flowbook.core.extension_methods import ExtensionMethods
 from flowbook.core.runtime.store import RunStore
 
 
 @dataclass
-class DefaultRunStore(RunStore):
+class DefaultRunStore(ExtensionMethods, RunStore):
     artifacts: ArtifactsStore
     configs: ConfigStore
     databases: Databases = field(default_factory=Databases)
@@ -33,11 +34,8 @@ class DefaultRunStore(RunStore):
     def get_bytes(self, key: str) -> bytes:
         return self.artifacts.get_bytes(key)
 
-    def put_df(self, key: str, df: Any, **kwargs: Any) -> str:
-        return self.artifacts.put_df(key, df, **kwargs)
-
-    def get_df(self, key: str) -> Any:
-        return self.artifacts.get_df(key)
+    def put_object(self, key: str, value: object, **kwargs: Any) -> str:
+        return self.artifacts.put_object(key, value, **kwargs)  # type: ignore[attr-defined]
 
     def get_any(self, key: str) -> Any:
         return self.artifacts.get_any(key)
