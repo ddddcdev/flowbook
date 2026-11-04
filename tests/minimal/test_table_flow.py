@@ -111,6 +111,8 @@ def test_validate_errors() -> None:
     assert info.status == "succeeded", info.errors
     rules = sorted({i["rule"] for i in info.issues})
     assert rules == ["primary_key"]  # duplicate + empty key
+    # header on sheet row 2, sample row 3 skipped -> data rows start at sheet row 4
+    assert sorted(i["sheet_row"] for i in info.issues) == [5, 6]
 
 
 def test_cli_run(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

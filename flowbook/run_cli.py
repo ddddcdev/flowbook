@@ -252,7 +252,11 @@ def run_plan_file(
     if any(counts.values()):
         print(f"issues: error={counts['error']} warning={counts['warning']} review={counts['review']}")
         for i in info.issues[:50]:
-            where = f" row {i['row']}" if i.get("row") is not None else ""
+            where = ""
+            if i.get("sheet_row") is not None:
+                where = f" sheet row {i['sheet_row']}"
+            elif i.get("row") is not None:
+                where = f" row {i['row']}"
             print(f"  [{i['severity']}] {i.get('step', '')}{where}: {i['message']}")
         if len(info.issues) > 50:
             print(f"  ... {len(info.issues) - 50} more (use --json)")

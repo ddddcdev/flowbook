@@ -8,7 +8,8 @@ Shape::
       "name": "orders",                      # optional
       "columns": [{"name": "id", "type": "string", "nullable": false}, ...],
       "primary_key": ["id"],                 # may be empty
-      "rows": [["A-1", ...], ...]            # positional, same order as columns
+      "rows": [["A-1", ...], ...],           # positional, same order as columns
+      "source_rows": [3, 4, ...]             # optional: 1-based source (sheet) row per row
     }
 
 Cell encoding (JSON only):

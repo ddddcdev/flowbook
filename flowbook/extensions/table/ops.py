@@ -74,10 +74,17 @@ def validate_table(table: Mapping[str, Any], rules: Sequence[Mapping[str, Any]] 
     pk = list(t.get("primary_key") or [])
     issues: list[dict[str, Any]] = []
 
+    src_rows = t.get("source_rows")
+    if not (isinstance(src_rows, list) and len(src_rows) == len(rows)):
+        src_rows = None
+
     def add(sev: str, rule: str, message: str, budget: list[int], **fields: Any) -> None:
         if budget[0] <= 0:
             return
         budget[0] -= 1
+        r = fields.get("row")
+        if src_rows is not None and isinstance(r, int) and 1 <= r <= len(src_rows):
+            fields["sheet_row"] = src_rows[r - 1]
         issues.append(issue(sev, message, rule=rule, **fields))
 
     def key_of(row: Sequence[Any]) -> dict[str, Any] | None:
@@ -226,7 +233,7 @@ def issues_report(issues: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def issues_table(issues: list[dict[str, Any]]) -> dict[str, Any]:
-    cols = ["severity", "rule", "row", "column", "key", "message"]
+    cols = ["severity", "rule", "row", "sheet_row", "column", "key", "message"]
     rows = []
     for i in issues:
         k = i.get("key")
@@ -235,12 +242,15 @@ def issues_table(issues: list[dict[str, Any]]) -> dict[str, Any]:
                 i.get("severity"),
                 i.get("rule"),
                 i.get("row"),
+                i.get("sheet_row"),
                 i.get("column"),
                 ", ".join(f"{a}={b}" for a, b in k.items()) if isinstance(k, dict) else None,
                 i.get("message"),
             ]
         )
-    return make_table([{"name": c, "type": "integer" if c == "row" else "string"} for c in cols], rows, name="issues")
+    return make_table(
+        [{"name": c, "type": "integer" if c in ("row", "sheet_row") else "string"} for c in cols], rows, name="issues"
+    )
 
 
 def diff_tables(

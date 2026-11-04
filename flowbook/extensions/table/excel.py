@@ -91,6 +91,7 @@ def read_excel_table(
 
         excluded = set(exclude_rows)
         raw_rows: list[list[Any]] = []
+        source_rows: list[int] = []
         row_no = header_row
         for r in rows_iter:
             row_no += 1
@@ -102,6 +103,7 @@ def read_excel_table(
                     break
                 continue
             raw_rows.append(cells)
+            source_rows.append(row_no)
     finally:
         wb.close()
 
@@ -138,9 +140,13 @@ def read_excel_table(
             try:
                 out.append(encode_cell(v, c["type"]))
             except (ValueError, InvalidOperation) as e:
-                raise ValueError(f"row {r_i + 1}, column {c['name']!r}: cannot read {v!r} as {c['type']}") from e
+                raise ValueError(
+                    f"sheet row {source_rows[r_i]}, column {c['name']!r}: cannot read {v!r} as {c['type']}"
+                ) from e
         rows_out.append(out)
-    return make_table(cols, rows_out, primary_key=list(primary_key), name=name, encode=False)
+    t = make_table(cols, rows_out, primary_key=list(primary_key), name=name, encode=False)
+    t["source_rows"] = source_rows  # 1-based sheet row of each data row (for issue reports)
+    return t
 
 
 def _excel_value(v: Any, t: str) -> Any:
