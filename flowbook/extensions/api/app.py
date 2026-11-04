@@ -22,6 +22,7 @@ from flowbook.extensions.api.routes.export import router as export_router
 from flowbook.extensions.api.routes.import_ import router as import_router
 from flowbook.extensions.api.routes.inspect import router as inspect_router
 from flowbook.extensions.api.routes.results import router as results_router
+from flowbook.extensions.api.routes.run_plan import router as run_plan_router
 from flowbook.extensions.api.routes.runs import router as runs_router
 from flowbook.extensions.api.routes.steps import router as steps_router
 
@@ -49,6 +50,7 @@ app.include_router(configs_router)
 app.include_router(entities_router)
 app.include_router(results_router)
 app.include_router(runs_router)
+app.include_router(run_plan_router)
 app.include_router(steps_router)
 
 discover_api_extensions(app)

@@ -23,6 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `read_excel_table`: `dtype` (`"str"` or `{column: dtype}`) and `skip_rows_after_header`. Defaults unchanged.
 - `lookup_table`: lookup artifacts may be tables. `GET /artifacts/{key}/as_excel`: tables are written with openpyxl.
 - CI: `minimal` job runs `tests/minimal` without pandas.
+- **`POST /run`** (API): run an inline plan with file inputs (multipart; same model as `flowbook run`). Works with the in-memory store. Response includes per-output `content_types`.
+- **React UI prototype** (`ui/`): Run / Artifacts / Steps over the API. Candidate replacement for the Streamlit UI.
 
 ### Changed
 
