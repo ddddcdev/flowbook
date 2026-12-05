@@ -25,7 +25,7 @@
   },
   "keywords": ["data-flow", "etl", "excel", "config-driven", "pipeline", "ai", "ai-friendly", "llm"],
   "author": "d4c.dev <info@d4c.dev>",
-  "license": "Apache-2.0",
+  "license": "MIT OR Apache-2.0",
   "type": "commonjs",
   "bugs": {
     "url": "https://github.com/ddddcdev/flowbook/issues"
